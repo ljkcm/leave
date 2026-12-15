@@ -80,9 +80,14 @@ textarea:focus{outline:0;border-color:var(--c)}
 .ub{display:none;background:#FEF3C7;border:1.5px solid #FCD34D;color:#92400E;border-radius:12px;padding:10px 12px;font-size:13px;margin-top:8px;line-height:1.55}
 .go2{display:block;width:calc(100% - 28px);margin:0 14px 24px;border:0;border-radius:16px;padding:14px;font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1.5px solid #E2E8F0}
 .ld{text-align:center;color:var(--mut);padding:30px 0;font-size:14px}
+#gate{position:fixed;inset:0;z-index:99;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;gap:10px}
+#gate .ic{width:72px;height:72px;border-radius:50%;background:#EDE9FE;display:flex;align-items:center;justify-content:center;font-size:34px}
+#gate b{font-size:19px;font-weight:600}#gate p{margin:0;color:var(--mut);font-size:14px;line-height:1.6}
+#gate.ok{display:none}
 </style>
 </head>
 <body>
+<div id="gate"><div class="ic">⏳</div><b id="gt">กำลังตรวจสอบสิทธิ์…</b><p id="gm"></p></div>
 <div id="leave">
 <div class="top"><h1 id="ttl">ลาป่วย</h1><p>เลือกวันที่ลา · แตะ 1 วัน หรือแตะวันแรกแล้ววันสุดท้าย (ลากนิ้วได้)</p></div>
 <div class="card">
@@ -141,6 +146,9 @@ function ymd(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+
 var THS=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 function th(s){var p=s.split("-");return +p[2]+" "+THS[+p[1]-1]+" "+(+p[0]+543-2500)}
 var ready=false,UID="",onUID=null;
+function unlock(){if(ready)document.getElementById("gate").className="ok"} // นอกแอป LINE ห้ามปลดล็อก
+function lock(t,m,ic){var g=document.getElementById("gate");g.className="";g.querySelector(".ic").textContent=ic||"🔒";document.getElementById("gt").textContent=t;document.getElementById("gm").innerHTML=m||""}
+function denied(){lock("ยังไม่ได้ลงทะเบียน","ใช้งานได้เฉพาะพนักงานที่ลงทะเบียนแล้ว<br>กรุณาลงทะเบียนด้วยลิงก์ที่ได้รับจาก Ey");try{localStorage.removeItem("swc")}catch(e){}}
 var TH=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 function leaveApp(){
 var CFG={"ลาป่วย":{rr:1,pr:1,ex:"เช่น ยาที่กิน ปรอทวัดไข้ ใบรับรองแพทย์ — ใบรับรองแพทย์ต้องเห็นชื่อ วันที่ ตราประทับ/ลายเซ็นแพทย์",c:"#E11D48",c2:"#FB7185",soft:"#FFE4E6",chips:["ไข้-หวัด","ปวดหัว","ท้องเสีย","อุบัติเหตุ","หาหมอ","อื่นๆ"],note:"ใบลาจะส่งให้หัวหน้าอนุมัติทันที · ส่งหลักฐานเพิ่มเติมภายใน 24 ชั่วโมง"},
@@ -196,12 +204,12 @@ function shrink(f){return new Promise(function(res){var rd=new FileReader();rd.o
 fi.onchange=function(){var fs=[].slice.call(fi.files).slice(0,5-IMGS.length);Promise.all(fs.map(shrink)).then(function(a){a.forEach(function(d){if(d)IMGS.push(d)});drawPics();chk()})};
 function wdays(){if(!S)return 0;var n=0,p=S.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]),z=E||S;for(var k=ymd(d);k<=z;d.setDate(d.getDate()+1),k=ymd(d))if(!HOL[k])n++;return n}
 function needMC(){return T=="ลาป่วย"&&S&&wdays()>=3}
-var FULL={},HOL={},BAL=null;try{var _c=JSON.parse(localStorage.getItem("swc")||"null");if(_c&&_c.d&&_c.d.hol)HOL=_c.d.hol}catch(e){}
+var FULL={},HOL={},BAL=null;
 function emer(){return [].slice.call(ch.children).some(function(x){return x.textContent=="เหตุฉุกเฉิน"&&x.classList.contains("on")})}
 function fullHit(){if(!S||T=="ลาป่วย"||(T=="ลากิจ"&&emer()))return [];var r=[],a=S,b=E||S;Object.keys(FULL).sort().forEach(function(k){if(k>=a&&k<=b)r.push(k)});return r}
-onUID=function(uid){fetch(UP,{method:"POST",body:new URLSearchParams({a:"swapdata",uid:uid,t:T})}).then(function(r){return r.json()}).then(function(j){if(j.hol){HOL=j.hol;draw()}if(!j.ok)return;BAL=j.bal||null;var m={};function add(k,o){if(o.id==j.me.id)return;(m[k]=m[k]||{})[o.id]=o.n}
+onUID=function(uid){fetch(UP,{method:"POST",body:new URLSearchParams({a:"swapdata",uid:uid,t:T})}).then(function(r){return r.json()}).then(function(j){if(!j.ok)return denied();unlock();BAL=j.bal||null;var m={};function add(k,o){if(o.id==j.me.id)return;(m[k]=m[k]||{})[o.id]=o.n}
   Object.keys(j.occ||{}).forEach(function(k){[].concat(j.occ[k]).forEach(function(o){add(k,o)})});Object.keys(j.lv||{}).forEach(function(k){j.lv[k].forEach(function(o){add(k,o)})});
-  HOL=j.hol||{};FULL={};Object.keys(m).forEach(function(k){var n=Object.keys(m[k]).map(function(x){return m[k][x]});if(n.length>=2)FULL[k]=n});draw()}).catch(function(){})};
+  HOL=j.hol||{};FULL={};Object.keys(m).forEach(function(k){var n=Object.keys(m[k]).map(function(x){return m[k][x]});if(n.length>=2)FULL[k]=n});draw()}).catch(function(){lock("โหลดไม่สำเร็จ","กรุณาปิดแล้วเปิดใหม่อีกครั้ง","⚠️")})};
 function xm(){return S&&E&&S.slice(0,7)!=E.slice(0,7)}
 function chk(){var mc=needMC();document.getElementById("mc").style.display=mc?"block":"none";document.getElementById("pco").style.display=mc?"none":"inline";
   var rok=reason()&&!(otherOn()&&!rs.value.trim()),fh=fullHit(),ok=S&&!xm()&&!fh.length&&(!C.rr||rok)&&!(otherOn()&&!rs.value.trim())&&!(mc&&!IMGS.length);document.getElementById("go").disabled=!ok;
@@ -296,16 +304,16 @@ draw();
 function apply(j){D=j;var t=new Date(now.getFullYear(),now.getMonth(),now.getDate()+j.need);minD=ymd(t);var ks=Object.keys(j.occ).sort();maxD=ks[ks.length-1]||minD;
   if(OLD&&!mineIn(OLD))OLD=null;if(NEW&&!canNew(NEW))NEW=null;draw()}
 function load(uid){fetch(UP,{method:"POST",body:new URLSearchParams({a:"swapdata",uid:uid})}).then(function(r){return r.json()}).then(function(j){
-  if(!j.ok){if(!D)$("sg").innerHTML='<div class="ld" style="grid-column:1/8">'+(j.msg||"โหลดไม่สำเร็จ")+'</div>';try{localStorage.removeItem("swc")}catch(e){}return}
-  apply(j);try{localStorage.setItem("swc",JSON.stringify({u:uid,d:j}))}catch(e){}})
- .catch(function(e){if(!D)$("sg").innerHTML='<div class="ld" style="grid-column:1/8">โหลดไม่สำเร็จ: '+e.message+'</div>'})}
+  if(!j.ok)return denied();
+  unlock();apply(j);try{localStorage.setItem("swc",JSON.stringify({u:uid,d:j}))}catch(e){}})
+ .catch(function(e){if(!D)lock("โหลดไม่สำเร็จ","กรุณาปิดแล้วเปิดใหม่อีกครั้ง","⚠️")})}
 var cached=null;try{cached=JSON.parse(localStorage.getItem("swc")||"null")}catch(e){}
-if(cached&&cached.d&&cached.d.ok){apply(cached.d);load(cached.u)} // แสดงทันทีจากข้อมูลล่าสุด แล้วอัปเดตเบื้องหลัง
-onUID=function(uid){if(!cached||cached.u!==uid)load(uid)};
+onUID=function(uid){if(cached&&cached.d&&cached.d.ok&&cached.u===uid){apply(cached.d);unlock()}load(uid)}; // คนเดิมบนเครื่องนี้: แสดงทันทีจากข้อมูลล่าสุด แล้วตรวจสิทธิ์+อัปเดตเบื้องหลัง
 }
 if(T=="สลับวันหยุด")swapApp();else leaveApp();
-if(window.liff&&LIFF_ID.indexOf("__")<0){liff.init({liffId:LIFF_ID}).then(function(){if(!liff.isLoggedIn()){liff.login();return}ready=liff.isInClient();var cx=liff.getContext&&liff.getContext();UID=cx&&cx.userId||"";if(UID){if(onUID)onUID(UID)}else liff.getProfile().then(function(p){UID=p.userId;if(onUID)onUID(UID)}).catch(function(){});
-  if(!ready){var x=document.getElementById(T=="สลับวันหยุด"?"ser":"er");x.textContent="กรุณาเปิดหน้านี้จากเมนูในแชท LINE"}}).catch(function(e){document.getElementById("er").textContent="เปิดไม่สำเร็จ: "+e.message})}
+if(window.liff&&LIFF_ID.indexOf("__")<0){liff.init({liffId:LIFF_ID}).then(function(){if(!liff.isLoggedIn()){liff.login();return}ready=liff.isInClient();var cx=liff.getContext&&liff.getContext();UID=cx&&cx.userId||"";if(UID){if(onUID)onUID(UID)}else liff.getProfile().then(function(p){UID=p.userId;if(onUID)onUID(UID)}).catch(function(){lock("เปิดไม่สำเร็จ","ไม่สามารถยืนยันตัวตน LINE ได้","⚠️")});
+  if(!ready)lock("กรุณาเปิดจากแชท LINE","เปิดหน้านี้จากเมนูในแชท “ลางาน LJKCM” เท่านั้น")}).catch(function(e){lock("เปิดไม่สำเร็จ",e.message,"⚠️")})}
+else lock("กรุณาเปิดจากแชท LINE","เปิดหน้านี้จากเมนูในแชท “ลางาน LJKCM” เท่านั้น");
 </script>
 </body>
 </html>
